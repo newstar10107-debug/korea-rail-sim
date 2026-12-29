@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>전국 철도 시뮬레이터 — 31개 노선 무료 웹게임</title>
+
+<!-- ===== SEO · 공유 카드 ===== -->
+<meta name="description" content="KTX·ITX·무궁화호부터 수도권·부산·대구·대전·광주 도시철도까지 31개 노선을 1인칭 운전실에서 직접 운전하는 무료 HTML5 웹게임. 마스콘 P·N·B·EB, 출입문, 경적, 정위치 정차(0.8m PERFECT)와 노선별 최고 기록까지.">
+<meta name="keywords" content="전국 철도 시뮬레이터,철도 시뮬레이터,철도 게임,KTX 게임,지하철 게임,기관사 게임,HTML5 게임,캔버스 게임,무료 웹게임,미니게임">
+<meta name="author" content="주누스튜디오">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0e1218">
+<link rel="canonical" href="https://newstar10107-debug.github.io/korea-rail-sim/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="주누스튜디오">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="전국 철도 시뮬레이터 — 31개 노선 무료 웹게임">
+<meta property="og:description" content="KTX부터 부산 지하철까지, 31개 노선을 1인칭 운전실에서 직접 운전하세요. 오차 0.8m 정위치 정차에 도전!">
+<meta property="og:url" content="https://newstar10107-debug.github.io/korea-rail-sim/">
+<meta property="og:image" content="https://newstar10107-debug.github.io/korea-rail-sim/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="전국 철도 시뮬레이터 — 31개 노선 직접 운전, 무료 웹게임">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="전국 철도 시뮬레이터 — 31개 노선 무료 웹게임">
+<meta name="twitter:description" content="KTX부터 부산 지하철까지, 31개 노선을 1인칭 운전실에서 직접 운전하세요. 오차 0.8m 정위치 정차에 도전!">
+<meta name="twitter:image" content="https://newstar10107-debug.github.io/korea-rail-sim/og-image.png">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23005BAC'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle'%3E%F0%9F%9A%84%3C/text%3E%3C/svg%3E">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "전국 철도 시뮬레이터",
+  "description": "KTX·ITX·무궁화호부터 수도권·부산·대구·대전·광주 도시철도까지 31개 노선을 1인칭 운전실에서 직접 운전하는 무료 HTML5 웹게임.",
+  "url": "https://newstar10107-debug.github.io/korea-rail-sim/",
+  "image": "https://newstar10107-debug.github.io/korea-rail-sim/og-image.png",
+  "genre": ["시뮬레이션", "캐주얼 게임"],
+  "gamePlatform": "웹 브라우저",
+  "operatingSystem": "Web",
+  "applicationCategory": "Game",
+  "inLanguage": "ko",
+  "isAccessibleForFree": true,
+  "author": { "@type": "Organization", "name": "주누스튜디오" },
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" }
+}
+</script>
+<style>
+/*
+  Three looks considered:
+  1. Korean rail driver's cab console (dark steel dashboard, glowing ATC/ATP digital gauges, front windshield looking out over outdoor countryside/viaduct/tunnels & station platforms)
+  2. Retro Korail station departure flap board
+  3. Paper timetable & route map
+  Chosen: #1 — Driver's cab looking out the front windshield. Ground is #0e1218 (cab steel). Header LED bar and platform accents switch to each train's real signature color (KTX blue, ITX-새마을 red, ITX-청춘 emerald, 무궁화호 orange, 광역철도 blue/green).
+*/
+:root {
+  --bg: #0e1218;
+  --cab: #191f28;
+  --panel: #0b0f14;
+  --line-color: #005BAC;
+  --ink: #f1f5f9;
+  --muted: #94a3b8;
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --bad: #ef4444;
+  --border: rgba(255,255,255,0.11);
+  --font-ui: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sign: 'Do Hyeon', 'Pretendard', sans-serif;
+  --font-mono: 'Barlow Condensed', 'JetBrains Mono', monospace;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  background: var(--cab);
+  position: relative;
+  box-shadow: 0 0 60px rgba(0,0,0,0.85);
+}
+
+@media (min-width: 761px) {
+  body { background: #06080b; }
+  .app { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+}
+
+/* Header LED Sign */
+.led-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+  background: #0a0d12;
+  border-bottom: 3px solid var(--line-color);
+  flex-shrink: 0;
+}
+.train-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--line-color);
+  color: #fff;
+  font-family: var(--font-sign);
+  font-size: 14px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.next-station-info {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  overflow: hidden;
+}
+.next-station-info .label {
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.next-station-info .name {
+  font-family: var(--font-sign);
+  font-size: 20px;
+  line-height: 1.1;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.score-pill {
+  background: #141a23;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px 8px;
+  text-align: right;
+}
+.score-pill .lbl { font-size: 9px; color: var(--muted); display: block; line-height: 1; }
+.score-pill .val { font-family: var(--font-mono); font-size: 16px; font-weight: 700; color: #facc15; line-height: 1.15; }
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #181f2a;
+  color: var(--ink);
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.icon-btn:active { transform: scale(0.94); }
+
+/* Windshield Viewport */
+.viewport {
+  position: relative;
+  flex: 1;
+  min-height: 210px;
+  background: #080b10;
+  overflow: hidden;
+}
+canvas#view {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hud-top-row {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+  gap: 8px;
+}
+.hud-chip {
+  background: rgba(10, 14, 20, 0.78);
+  border: 1px solid rgba(255,255,255,0.18);
+  backdrop-filter: blur(6px);
+  border-radius: 9px;
+  padding: 5px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.hud-chip .lbl { font-size: 10px; color: #cbd5e1; }
+.hud-chip .val { font-family: var(--font-mono); font-size: 18px; font-weight: 700; line-height: 1.05; color: #fff; }
+.hud-chip.limit { border-color: rgba(245, 158, 11, 0.65); }
+.hud-chip.limit .val { color: #fbbf24; }
+.hud-chip.overspeed { border-color: var(--bad); background: rgba(153,27,27,0.88); animation: pulse 0.45s infinite alternate; }
+.hud-chip.overspeed .val { color: #fff; }
+@keyframes pulse { from { opacity: 1; } to { opacity: 0.65; } }
+
+.env-tag {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  background: rgba(10,14,20,0.68);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 99px;
+  padding: 3px 9px;
+  font-size: 11px;
+  color: #e2e8f0;
+  pointer-events: none;
+}
+
+.banner-toast {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.92);
+  background: rgba(9, 13, 19, 0.92);
+  border: 2px solid var(--line-color);
+  border-radius: 14px;
+  padding: 12px 20px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 5;
+  max-width: 86%;
+}
+.banner-toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.banner-toast .big { font-family: var(--font-sign); font-size: 27px; line-height: 1.1; color: #fff; }
+.banner-toast .sub { font-size: 13px; color: #cbd5e1; margin-top: 4px; }
+
+.door-progress {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10,14,20,0.92);
+  border: 1px solid rgba(56,189,248,0.6);
+  border-radius: 12px;
+  padding: 8px 14px;
+  min-width: 230px;
+  text-align: center;
+  display: none;
+  z-index: 4;
+}
+.door-progress.show { display: block; }
+.door-progress .txt { font-size: 12px; font-weight: 600; margin-bottom: 6px; color: #e2e8f0; }
+.door-progress .bar { height: 7px; border-radius: 99px; background: #1e293b; overflow: hidden; }
+.door-progress .fill { height: 100%; width: 0%; background: var(--ok); transition: width 0.08s linear; }
+
+/* Route strip */
+.route-strip {
+  display: flex;
+  align-items: center;
+  padding: 7px 12px 5px;
+  background: #131821;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  flex-shrink: 0;
+  min-width: 0;
+}
+.stop-node {
+  flex: 1;
+  min-width: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+.stop-node::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: -50%;
+  width: 100%;
+  height: 3px;
+  background: #334155;
+  z-index: 0;
+}
+.stop-node:first-child::before { display: none; }
+.stop-node.passed::before { background: var(--line-color); }
+.stop-circle {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #0f172a;
+  border: 3px solid #475569;
+  z-index: 1;
+}
+.stop-node.passed .stop-circle { background: var(--line-color); border-color: var(--line-color); }
+.stop-node.current .stop-circle { background: #fff; border-color: var(--line-color); transform: scale(1.25); }
+.stop-name { margin-top: 3px; font-size: 10px; color: var(--muted); white-space: nowrap; }
+.stop-node.current .stop-name { color: #fff; font-weight: 700; }
+
+/* Console */
+.console {
+  background: linear-gradient(180deg, #1d232d 0%, #141921 100%);
+  padding: 9px 12px max(11px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex-shrink: 0;
+  border-top: 2px solid #2d3646;
+}
+.gauge-row {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 7px;
+}
+.gauge {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 58px;
+}
+.gauge .g-lbl { font-size: 10px; color: var(--muted); display: flex; justify-content: space-between; }
+.gauge .g-val { display: flex; align-items: baseline; gap: 3px; margin-top: 1px; }
+.gauge .digits {
+  font-family: var(--font-mono);
+  font-size: 29px;
+  font-weight: 700;
+  line-height: 1;
+  color: #4ade80;
+  font-variant-numeric: tabular-nums;
+}
+.gauge.speed .digits.warn { color: #fbbf24; }
+.gauge.speed .digits.danger { color: #f87171; }
+.gauge .unit { font-size: 11px; color: var(--muted); font-weight: 600; }
+.gauge.dist .digits { color: #38bdf8; }
+.gauge.time .digits { color: #e2e8f0; font-size: 25px; }
+.gauge.time .digits.late { color: #f87171; }
+
+.controls-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 9px;
+  align-items: stretch;
+}
+.mascon-wrap {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mascon-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+.mascon-header strong {
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: #1e293b;
+}
+.mascon-notches {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 3px;
+}
+.notch-btn {
+  height: 45px;
+  border-radius: 7px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: #1a212b;
+  color: #cbd5e1;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.notch-btn:active { transform: scale(0.92); }
+.notch-btn.brake.active { background: #dc2626; color: #fff; border-color: #f87171; box-shadow: 0 0 10px rgba(239,68,68,0.45); }
+.notch-btn.neutral.active { background: #475569; color: #fff; border-color: #94a3b8; }
+.notch-btn.power.active { background: #16a34a; color: #fff; border-color: #4ade80; box-shadow: 0 0 10px rgba(34,197,94,0.45); }
+
+.mascon-step-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 5px;
+}
+.step-btn {
+  height: 44px;
+  border-radius: 9px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: #222936;
+  color: #fff;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.step-btn:active { transform: scale(0.95); }
+.step-btn.brake-step { border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+.step-btn.power-step { border-color: rgba(34,197,94,0.4); color: #86efac; }
+
+.side-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 90px;
+}
+.action-btn {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.15);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  color: #fff;
+}
+.action-btn:active { transform: scale(0.94); }
+.action-btn.eb { background: linear-gradient(180deg, #ef4444, #991b1b); border-color: #fca5a5; }
+.action-btn.eb.active { box-shadow: 0 0 18px rgba(239,68,68,0.85); }
+.action-btn.door { background: #1e3a5f; border-color: #60a5fa; color: #dbeafe; }
+.action-btn.door.ready { background: #0284c7; border-color: #bae6fd; color: #fff; animation: doorGlow 0.85s infinite alternate; }
+.action-btn.door.open { background: #15803d; border-color: #86efac; color: #fff; }
+@keyframes doorGlow { from { box-shadow: 0 0 4px rgba(56,189,248,0.4); } to { box-shadow: 0 0 16px rgba(56,189,248,0.95); } }
+.action-btn.horn { background: #3f3f46; border-color: #a1a1aa; min-height: 40px; }
+
+/* Start & Result Overlays */
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 12, 17, 0.96);
+  display: flex;
+  flex-direction: column;
+  padding: max(16px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+  z-index: 20;
+  overflow: hidden;
+}
+.overlay.hidden { display: none; }
+
+.start-head {
+  text-align: center;
+  flex-shrink: 0;
+  margin-bottom: 10px;
+}
+.start-head h1 {
+  font-family: var(--font-sign);
+  font-size: 30px;
+  margin: 0;
+  color: #fff;
+}
+.start-head p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.cat-tabs {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 10px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.cat-tab {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: #171d27;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cat-tab.active {
+  background: #fff;
+  color: #0f172a;
+  border-color: #fff;
+}
+
+.route-list-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  padding-bottom: 10px;
+  -webkit-overflow-scrolling: touch;
+}
+@media (min-width: 560px) {
+  .route-list-scroll { grid-template-columns: 1fr 1fr; }
+}
+
+.route-card {
+  background: #161c26;
+  border: 2px solid var(--border);
+  border-radius: 13px;
+  padding: 12px;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 0.12s, transform 0.08s;
+}
+.route-card:active { transform: scale(0.98); }
+.route-card.selected { border-color: var(--card-color, #005BAC); background: #1a2433; }
+.rc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.rc-badge {
+  background: var(--card-color, #005BAC);
+  color: #fff;
+  font-family: var(--font-sign);
+  font-size: 13px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.rc-max {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #fbbf24;
+  white-space: nowrap;
+}
+.rc-line { font-family: var(--font-sign); font-size: 18px; line-height: 1.15; margin-top: 2px; }
+.rc-stops { font-size: 11px; color: var(--muted); line-height: 1.35; }
+.rc-best { font-size: 11px; color: #4ade80; font-weight: 600; margin-top: 2px; }
+
+.start-foot {
+  flex-shrink: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.primary-btn {
+  width: 100%;
+  max-width: 440px;
+  height: 50px;
+  border-radius: 12px;
+  border: none;
+  background: var(--line-color);
+  color: #fff;
+  font-family: var(--font-sign);
+  font-size: 21px;
+  cursor: pointer;
+}
+.primary-btn:active { transform: scale(0.98); filter: brightness(0.92); }
+.tips { font-size: 11px; color: var(--muted); text-align: center; }
+
+/* Result Screen */
+.result-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+.result-box {
+  width: 100%;
+  max-width: 440px;
+  background: #161c26;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.grade-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+.grade-badge { font-family: var(--font-sign); font-size: 46px; line-height: 1; color: #facc15; }
+.result-score { text-align: right; }
+.result-score .lbl { font-size: 12px; color: var(--muted); }
+.result-score .val { font-family: var(--font-mono); font-size: 32px; font-weight: 700; color: #fff; }
+.result-score .best-tag { font-size: 11px; color: #4ade80; font-weight: 700; }
+.stop-results { display: flex; flex-direction: column; gap: 5px; max-height: 220px; overflow-y: auto; }
+.sr-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 6px 8px; background: #10151c; border-radius: 8px; }
+.sr-row .st { font-weight: 700; }
+.sr-row .err { color: var(--muted); font-size: 12px; }
+.sr-row .gr { font-weight: 800; font-size: 11px; padding: 2px 7px; border-radius: 6px; }
+.gr.PERFECT { background: rgba(34,197,94,0.2); color: #4ade80; }
+.gr.GREAT { background: rgba(56,189,248,0.2); color: #38bdf8; }
+.gr.GOOD { background: rgba(245,158,11,0.2); color: #fbbf24; }
+.gr.MISS { background: rgba(239,68,68,0.2); color: #f87171; }
+
+/* ===== 만든 사람 · 주누스튜디오 배너 (웹 배포용 추가분) ===== */
+.creator-bar {
+  flex-shrink: 0;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #10151c;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+}
+.creator-bar .creator-name { color: #cbd5e1; font-weight: 600; white-space: nowrap; }
+.creator-bar .creator-name strong { color: #fff; }
+.creator-bar .creator-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.creator-bar a {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: #161c26;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.creator-bar a:active { transform: scale(0.96); }
+.creator-bar a:hover { border-color: var(--line-color); }
+.creator-bar a.pickle-link { border-color: rgba(56,189,248,0.55); background: rgba(56,189,248,0.14); color: #e0f2fe; }
+.creator-bar a.pickle-link:hover { border-color: #38bdf8; }
+@media (max-height: 560px) {
+  .creator-bar { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- LED Destination Sign -->
+  <header class="led-bar">
+    <button class="train-badge" id="menuQuickBtn" title="노선 변경" style="border:none;cursor:pointer;">
+      <span id="trainLabel">KTX</span>
+    </button>
+    <div class="next-station-info">
+      <div class="label" id="nextLabel">경부고속선 · 오른쪽 문</div>
+      <div class="name" id="nextName">광명</div>
+    </div>
+    <div class="bar-right">
+      <div class="score-pill">
+        <span class="lbl">SCORE</span>
+        <span class="val" id="scoreVal">0</span>
+      </div>
+      <button class="icon-btn" id="soundBtn" title="소리">🔊</button>
+    </div>
+  </header>
+
+  <!-- Windshield Canvas -->
+  <div class="viewport">
+    <canvas id="view"></canvas>
+    <div class="hud-top-row">
+      <div class="hud-chip limit" id="limitChip">
+        <span class="lbl" id="sigSys">ATP 제한</span>
+        <span class="val" id="limitVal">300 km/h</span>
+      </div>
+      <div class="hud-chip">
+        <span class="lbl">승객</span>
+        <span class="val" id="paxVal">412명</span>
+      </div>
+    </div>
+
+    <div class="env-tag" id="envTag">고속선 지상</div>
+
+    <div class="banner-toast" id="toast">
+      <div class="big" id="toastBig">PERFECT</div>
+      <div class="sub" id="toastSub">오차 +0.2m · +1,000점</div>
+    </div>
+
+    <div class="door-progress" id="doorProgress">
+      <div class="txt" id="doorTxt">승하차 중...</div>
+      <div class="bar"><div class="fill" id="doorFill"></div></div>
+    </div>
+  </div>
+
+  <!-- Route Progress Strip -->
+  <div class="route-strip" id="routeStrip"></div>
+
+  <!-- Cab Console -->
+  <section class="console">
+    <div class="gauge-row">
+      <div class="gauge speed">
+        <div class="g-lbl"><span>속도</span><span id="stateTag">정차</span></div>
+        <div class="g-val"><span class="digits" id="speedVal">0</span><span class="unit">km/h</span></div>
+      </div>
+      <div class="gauge dist">
+        <div class="g-lbl"><span>남은 거리</span><span id="doorSideTag">우측문</span></div>
+        <div class="g-val"><span class="digits" id="distVal">1200</span><span class="unit">m</span></div>
+      </div>
+      <div class="gauge time">
+        <div class="g-lbl"><span>목표 시간</span><span>정시</span></div>
+        <div class="g-val"><span class="digits" id="timeVal">45</span><span class="unit">초</span></div>
+      </div>
+    </div>
+
+    <div class="controls-grid">
+      <div class="mascon-wrap">
+        <div class="mascon-header">
+          <span>마스콘 (P 가속 · N 타행 · B 제동)</span>
+          <strong id="notchDisplay">N</strong>
+        </div>
+        <div class="mascon-notches">
+          <button class="notch-btn brake" data-n="-4">B4</button>
+          <button class="notch-btn brake" data-n="-3">B3</button>
+          <button class="notch-btn brake" data-n="-2">B2</button>
+          <button class="notch-btn brake" data-n="-1">B1</button>
+          <button class="notch-btn neutral active" data-n="0">N</button>
+          <button class="notch-btn power" data-n="1">P1</button>
+          <button class="notch-btn power" data-n="2">P2</button>
+          <button class="notch-btn power" data-n="3">P3</button>
+          <button class="notch-btn power" data-n="4">P4</button>
+        </div>
+        <div class="mascon-step-row">
+          <button class="step-btn brake-step" id="btnBrake">◀ 제동</button>
+          <button class="step-btn" id="btnCoast">타행 N</button>
+          <button class="step-btn power-step" id="btnPower">가속 ▶</button>
+        </div>
+      </div>
+
+      <div class="side-btns">
+        <button class="action-btn eb" id="btnEB"><span>비상</span><small>EB</small></button>
+        <button class="action-btn door" id="btnDoor"><span>출입문</span><small id="doorSub">닫힘</small></button>
+        <button class="action-btn horn" id="btnHorn"><span>경적</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Start / Route Selection Screen -->
+  <div class="overlay" id="startOverlay">
+    <div class="start-head">
+      <h1>전국 철도 시뮬레이터</h1>
+      <p>열차와 노선을 골라 정위치에 정차하세요</p>
+    </div>
+    <div class="cat-tabs" id="catTabs">
+      <button class="cat-tab active" data-cat="all">전체</button>
+      <button class="cat-tab" data-cat="hsr">고속철도</button>
+      <button class="cat-tab" data-cat="intercity">일반열차</button>
+      <button class="cat-tab" data-cat="capital">수도권</button>
+      <button class="cat-tab" data-cat="busan">부산</button>
+      <button class="cat-tab" data-cat="daegu">대구</button>
+      <button class="cat-tab" data-cat="daejeon_gwangju">대전·광주</button>
+    </div>
+    <div class="route-list-scroll" id="routeCards"></div>
+    <div class="start-foot">
+      <button class="primary-btn" id="startBtn">운행 시작</button>
+      <div class="tips">PC 키보드: W/S·↑/↓ 마스콘 · Space 비상제동 · D 출입문 · H 경적</div>
+    </div>
+
+    <!-- 만든 사람 · 주누스튜디오 -->
+    <footer class="creator-bar" aria-label="만든 사람 주누스튜디오">
+      <span class="creator-name">만든 사람 · <strong>주누스튜디오</strong></span>
+      <nav class="creator-links" aria-label="주누스튜디오 링크">
+        <a class="pickle-link" href="https://pickle.com/s/MXrahsWcYb-ixkHGiPb2kA" target="_blank" rel="noopener noreferrer">🚄 피클에서 바로 실행</a>
+        <a href="https://www.postype.com/@junustudio" target="_blank" rel="noopener noreferrer">포스타입</a>
+        <a href="https://kmong.com/@%EC%A3%BC%EB%88%84%EC%8A%A4%ED%8A%9C%EB%94%94%EC%98%A4" target="_blank" rel="noopener noreferrer">크몽</a>
+        <a href="https://www.youtube.com/@joonwoo-1008" target="_blank" rel="noopener noreferrer">YouTube</a>
+        <a href="https://www.instagram.com/joonwoo1008/" target="_blank" rel="noopener noreferrer">Instagram</a>
+      </nav>
+    </footer>
+  </div>
+
+  <!-- Result Screen -->
+  <div class="overlay hidden" id="resultOverlay">
+    <div class="result-center">
+      <div class="start-head">
+        <h1 id="resTitle">운행 완료</h1>
+        <p id="resSub">KTX 경부고속선</p>
+      </div>
+      <div class="result-box">
+        <div class="grade-row">
+          <div>
+            <div style="font-size:12px;color:var(--muted);">최종 등급</div>
+            <div class="grade-badge" id="resGrade">A</div>
+          </div>
+          <div class="result-score">
+            <div class="lbl">총 점수</div>
+            <div class="val" id="resScore">0</div>
+            <div class="best-tag" id="resBestTag"></div>
+          </div>
+        </div>
+        <div class="stop-results" id="stopResults"></div>
+      </div>
+      <button class="primary-btn" id="retryBtn">다시 운행하기</button>
+      <div style="height:8px;"></div>
+      <button class="step-btn" id="menuBtn" style="width:100%;max-width:440px;height:46px;">다른 열차·노선 고르기</button>
+    </div>
+
+    <!-- 만든 사람 · 주누스튜디오 -->
+    <footer class="creator-bar" aria-label="만든 사람 주누스튜디오">
+      <span class="creator-name">만든 사람 · <strong>주누스튜디오</strong></span>
+      <nav class="creator-links" aria-label="주누스튜디오 링크">
+        <a class="pickle-link" href="https://pickle.com/s/MXrahsWcYb-ixkHGiPb2kA" target="_blank" rel="noopener noreferrer">🚄 피클에서 바로 실행</a>
+        <a href="https://www.postype.com/@junustudio" target="_blank" rel="noopener noreferrer">포스타입</a>
+        <a href="https://kmong.com/@%EC%A3%BC%EB%88%84%EC%8A%A4%ED%8A%9C%EB%94%94%EC%98%A4" target="_blank" rel="noopener noreferrer">크몽</a>
+        <a href="https://www.youtube.com/@joonwoo-1008" target="_blank" rel="noopener noreferrer">YouTube</a>
+        <a href="https://www.instagram.com/joonwoo1008/" target="_blank" rel="noopener noreferrer">Instagram</a>
+      </nav>
+    </footer>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const ROUTES = [
+    {
+      id: 'ktx',
+      cat: 'hsr',
+      badge: 'KTX',
+      lineName: '경부고속선',
+      color: '#005BAC',
+      sig: 'TVM/ATP',
+      maxKmh: 300,
+      accelScale: 1.55,
+      brakeScale: 1.85,
+      env: 'surface', // surface | tunnel | mixed
+      paxRange: [380, 620],
+      stations: [
+        { name: '서울', dist: 0, time: 0, side: 'R' },
+        { name: '광명', dist: 1450, time: 44, side: 'R', env: 'mixed' },
+        { name: '천안아산', dist: 1800, time: 48, side: 'L', env: 'surface' },
+        { name: '오송', dist: 1650, time: 45, side: 'R', env: 'surface' },
+        { name: '대전', dist: 1700, time: 47, side: 'R', env: 'mixed' },
+        { name: '동대구', dist: 1950, time: 52, side: 'L', env: 'surface' },
+        { name: '부산', dist: 1900, time: 51, side: 'R', env: 'mixed' },
+      ],
+    },
+    {
+      id: 'ktx_sancheon',
+      cat: 'hsr',
+      badge: 'KTX-산천',
+      lineName: '호남고속선',
+      color: '#0077C8',
+      sig: 'TVM/ATP',
+      maxKmh: 300,
+      accelScale: 1.65,
+      brakeScale: 1.9,
+      env: 'surface',
+      paxRange: [260, 410],
+      stations: [
+        { name: '용산', dist: 0, time: 0, side: 'L' },
+        { name: '광명', dist: 1400, time: 43, side: 'R', env: 'mixed' },
+        { name: '오송', dist: 1850, time: 49, side: 'R', env: 'surface' },
+        { name: '공주', dist: 1600, time: 44, side: 'L', env: 'mixed' },
+        { name: '익산', dist: 1700, time: 46, side: 'R', env: 'surface' },
+        { name: '광주송정', dist: 1800, time: 48, side: 'L', env: 'surface' },
+      ],
+    },
+    {
+      id: 'ktx_ieum',
+      cat: 'hsr',
+      badge: 'KTX-이음',
+      lineName: '중앙선',
+      color: '#1D4ED8',
+      sig: 'ATP',
+      maxKmh: 260,
+      accelScale: 1.5,
+      brakeScale: 1.7,
+      env: 'mixed',
+      paxRange: [220, 380],
+      stations: [
+        { name: '청량리', dist: 0, time: 0, side: 'R' },
+        { name: '양평', dist: 1350, time: 44, side: 'R', env: 'mixed' },
+        { name: '원주', dist: 1550, time: 47, side: 'L', env: 'surface' },
+        { name: '제천', dist: 1450, time: 45, side: 'R', env: 'mixed' },
+        { name: '안동', dist: 1650, time: 49, side: 'R', env: 'surface' },
+      ],
+    },
+    {
+      id: 'itx_saemaeul',
+      cat: 'intercity',
+      badge: 'ITX-새마을',
+      lineName: '경부선',
+      color: '#DC2626',
+      sig: 'ATP',
+      maxKmh: 150,
+      accelScale: 1.05,
+      brakeScale: 1.2,
+      env: 'surface',
+      paxRange: [190, 340],
+      stations: [
+        { name: '서울', dist: 0, time: 0, side: 'R' },
+        { name: '영등포', dist: 950, time: 44, side: 'R', env: 'surface' },
+        { name: '수원', dist: 1150, time: 48, side: 'L', env: 'surface' },
+        { name: '천안', dist: 1200, time: 49, side: 'R', env: 'surface' },
+        { name: '대전', dist: 1250, time: 51, side: 'R', env: 'surface' },
+      ],
+    },
+    {
+      id: 'itx_maum',
+      cat: 'intercity',
+      badge: 'ITX-마음',
+      lineName: '장항·경부선',
+      color: '#E11D48',
+      sig: 'ATP',
+      maxKmh: 150,
+      accelScale: 1.1,
+      brakeScale: 1.25,
+      env: 'surface',
+      paxRange: [160, 290],
+      stations: [
+        { name: '용산', dist: 0, time: 0, side: 'L' },
+        { name: '수원', dist: 1100, time: 46, side: 'R', env: 'surface' },
+        { name: '평택', dist: 1050, time: 45, side: 'L', env: 'surface' },
+        { name: '천안', dist: 980, time: 43, side: 'R', env: 'surface' },
+        { name: '온양온천', dist: 960, time: 43, side: 'R', env: 'surface' },
+      ],
+    },
+    {
+      id: 'itx_cheongchun',
+      cat: 'intercity',
+      badge: 'ITX-청춘',
+      lineName: '경춘선',
+      color: '#059669',
+      sig: 'ATP',
+      maxKmh: 180,
+      accelScale: 1.25,
+      brakeScale: 1.35,
+      env: 'surface',
+      paxRange: [210, 390],
+      stations: [
+        { name: '용산', dist: 0, time: 0, side: 'R' },
+        { name: '청량리', dist: 980, time: 43, side: 'L', env: 'surface' },
+        { name: '평내호평', dist: 1200, time: 47, side: 'R', env: 'surface' },
+        { name: '가평', dist: 1300, time: 49, side: 'R', env: 'surface' },
+        { name: '춘천', dist: 1250, time: 48, side: 'L', env: 'surface' },
+      ],
+    },
+    {
+      id: 'mugunghwa',
+      cat: 'intercity',
+      badge: '무궁화호',
+      lineName: '경부 일반선',
+      color: '#EA580C',
+      sig: 'ATS',
+      maxKmh: 140,
+      accelScale: 0.9,
+      brakeScale: 1.05,
+      env: 'surface',
+      paxRange: [150, 310],
+      stations: [
+        { name: '대전', dist: 0, time: 0, side: 'R' },
+        { name: '옥천', dist: 900, time: 44, side: 'R', env: 'surface' },
+        { name: '영동', dist: 1020, time: 47, side: 'L', env: 'mixed' },
+        { name: '김천', dist: 1080, time: 49, side: 'R', env: 'surface' },
+        { name: '구미', dist: 980, time: 46, side: 'R', env: 'surface' },
+        { name: '동대구', dist: 1120, time: 50, side: 'L', env: 'surface' },
+      ],
+    },
+    // 호남선 일반철도 (서대전~목포)
+    {
+      id: 'honam_conventional',
+      cat: 'intercity',
+      badge: '무궁화호',
+      lineName: '호남 일반선',
+      color: '#F97316',
+      sig: 'ATS',
+      maxKmh: 140,
+      accelScale: 0.9,
+      brakeScale: 1.05,
+      env: 'surface',
+      paxRange: [150, 300],
+      stations: [
+        { name: '서대전', dist: 0, time: 0, side: 'R' },
+        { name: '계룡', dist: 900, time: 44, side: 'L', env: 'surface' },
+        { name: '논산', dist: 1000, time: 47, side: 'R', env: 'surface' },
+        { name: '익산', dist: 1150, time: 50, side: 'R', env: 'surface' },
+        { name: '정읍', dist: 1200, time: 51, side: 'L', env: 'surface' },
+        { name: '광주송정', dist: 1250, time: 52, side: 'R', env: 'mixed' },
+        { name: '목포', dist: 1350, time: 55, side: 'L', env: 'surface' },
+      ],
+    },
+    {
+      id: 'metro_line1',
+      cat: 'capital',
+      badge: '수도권 1호선',
+      lineName: '경인 급행',
+      color: '#0052A4',
+      sig: 'ATS/ATP',
+      maxKmh: 110,
+      accelScale: 0.95,
+      brakeScale: 1.1,
+      env: 'surface',
+      paxRange: [140, 320],
+      stations: [
+        { name: '용산', dist: 0, time: 0, side: 'R' },
+        { name: '노량진', dist: 650, time: 42, side: 'L', env: 'surface' },
+        { name: '영등포', dist: 720, time: 44, side: 'R', env: 'surface' },
+        { name: '구로', dist: 680, time: 43, side: 'R', env: 'surface' },
+        { name: '부천', dist: 780, time: 46, side: 'L', env: 'surface' },
+        { name: '인천', dist: 820, time: 48, side: 'R', env: 'surface' },
+      ],
+    },
+    {
+      id: 'metro_line2',
+      cat: 'capital',
+      badge: '수도권 2호선',
+      lineName: '성수~잠실',
+      color: '#00A84D',
+      sig: 'ATC',
+      maxKmh: 85,
+      accelScale: 0.85,
+      brakeScale: 1.0,
+      env: 'tunnel',
+      paxRange: [110, 260],
+      stations: [
+        { name: '성수', dist: 0, time: 0, side: 'R' },
+        { name: '건대입구', dist: 620, time: 45, side: 'R', env: 'tunnel' },
+        { name: '구의', dist: 680, time: 48, side: 'L', env: 'tunnel' },
+        { name: '강변', dist: 560, time: 42, side: 'R', env: 'tunnel' },
+        { name: '잠실나루', dist: 640, time: 46, side: 'R', env: 'tunnel' },
+        { name: '잠실', dist: 600, time: 44, side: 'L', env: 'tunnel' },
+      ],
+    },
+    {
+      id: 'metro_line3',
+      cat: 'capital',
+      badge: '수도권 3호선',
+      lineName: '광화문~강남',
+      color: '#EF7C1C',
+      sig: 'ATC',
+      maxKmh: 85,
+      accelScale: 0.88,
+      brakeScale: 1.02,
+      env: 'tunnel',
+      paxRange: [120, 280],
+      stations: [
+        { name: '경복궁', dist: 0, time: 0, side: 'R' },
+        { name: '종로3가', dist: 600, time: 43, side: 'L', env: 'tunnel' },
+        { name: '충무로', dist: 580, time: 42, side: 'R', env: 'tunnel' },
+        { name: '압구정', dist: 720, time: 48, side: 'R', env: 'mixed' },
+        { name: '고속터미널', dist: 660, time: 45, side: 'L', env: 'tunnel' },
+      ],
+    },
+    {
+      id: 'metro_line4',
+      cat: 'capital',
+      badge: '수도권 4호선',
+      lineName: '서울역~동대문',
+      color: '#00A5DE',
+      sig: 'ATC',
+      maxKmh: 90,
+      accelScale: 0.9,
+      brakeScale: 1.05,
+      env: 'tunnel',
+      paxRange: [130, 290],
+      stations: [
+        { name: '서울역', dist: 0, time: 0, side: 'L' },
+        { name: '회현', dist: 540, time: 41, side: 'R', env: 'tunnel' },
+        { name: '명동', dist: 520, time: 40, side: 'R', env: 'tunnel' },
+        { name: '충무로', dist: 600, time: 43, side: 'L', env: 'tunnel' },
+        { name: '동대문', dist: 680, time: 46, side: 'R', env: 'tunnel' },
+      ],
+    },
+    {
+      id: 'metro_line5',
+      cat: 'capital',
+      badge: '수도권 5호선',
+      lineName: '여의도~광화문~강동',
+      color: '#996CAC',
+      sig: 'ATC',
+      maxKmh: 85,
+      accelScale: 0.87,
+      brakeScale: 1.02,
+      env: 'tunnel',
+      paxRange: [120, 270],
+      stations: [
+        { name: '여의도', dist: 0, time: 0, side: 'R' },
+        { name: '공덕', dist: 680, time: 45, side: 'L', env: 'tunnel' },
+        { name: '광화문', dist: 720, time: 46, side: 'R', env: 'tunnel' },
+        { name: '왕십리', dist: 760, time: 48, side: 'R', env: 'tunnel' },
+        { name: '천호', dist: 820, time: 50, side: 'L', env: 'tunnel' },
+      ],
+    },
+    {
+      id: 'metro_line6',
+      cat: 'capital',
+      badge: '수도권 6호선',
+      lineName: '합정~이태원~고려대',
+      color: '#CD7C2F',
+      sig: 'ATC',
+      maxKmh: 80,
+      accelScale: 0.86,
+      brakeScale: 1.02,
+      env: 'tunnel',
+      paxRange: [105, 240],
+      stations: [
+        { name: '합정', dist: 0, time: 0, side: 'R' },
+        { name: '공덕', dist: 640, time: 44, side: 'L', env: 'tunnel' },
+        { name: '이태원', dist: 680, time: 45, side: 'R', env: 'tunnel' },
+        { name: '약수', dist: 620, time: 43, side: 'R', env: 'tunnel' },
+        { name: '고려대', dist: 740, time: 47, side: 'L', env: 'tunnel' },
+      ],
+    },
+    {
+      id: 'metro_line7',
+      cat: 'capital',
+      badge: '수도권 7호선',
+      lineName: '건대입구~고속터미널',
+      color: '#747F00',
+      sig: 'ATC',
+      maxKmh: 85,
+      accelScale: 0.88,
+      brakeScale: 1.04,
+      env: 'tunnel',
+      paxRange: [130, 290],
+      stations: [
+        { name: '건대입구', dist: 0, time: 0, side: 'R' },
+        { name: '자양', dist: 580, time: 42, side: 'L', env: 'surface' },
+        { name: '강남구청', dist: 720, time: 46, side: 'R', env: 'tunnel' },
+        { name: '고속터미널', dist: 760, time: 48, side: 'R', env: 'tunnel' },
+        { name: '이수', dist: 660, time: 44, side: 'L', env: 'tunnel' },
+      ],
+    },
+    {
+      id: 'metro_line8',
+      cat: 'capital',
+      badge: '수도권 8호선',
+      lineName: '암사~잠실~모란',
+      color: '#E6186C',
+      sig: 'ATC',
+      maxKmh: 80,
+      accelScale: 0.86,
+      brakeScale: 1.02,
+      env: 'tunnel',
+      paxRange: [100, 230],
+      stations: [
+        { name: '암사', dist: 0, time: 0, side: 'R' },
+        { name: '천호', dist: 560, time: 41, side: 'L', env: 'tunnel' },
+        { name: '잠실', dist: 740, time: 47, side: 'R', env: 'tunnel' },
+        { name: '가락시장', dist: 680, time: 45, side: 'R', env: 'tunnel' },
+        { name: '모란', dist: 800, time: 49, side: 'L', env: 'tunnel' },
+      ],
+    },
+    {
+      id: 'metro_line9',
+      cat: 'capital',
+      badge: '수도권 9호선',
+      lineName: '김포공항~강남 급행',
+      color: '#BDB092',
+      sig: 'ATC',
+      maxKmh: 100,
+      accelScale: 1.0,
+      brakeScale: 1.15,
+      env: 'tunnel',
+      paxRange: [160, 350],
+      stations: [
+        { name: '김포공항', dist: 0, time: 0, side: 'R' },
+        { name: '당산', dist: 880, time: 47, side: 'L', env: 'tunnel' },
+        { name: '여의도', dist: 760, time: 44, side: 'R', env: 'tunnel' },
+        { name: '노량진', dist: 700, time: 42, side: 'R', env: 'tunnel' },
+        { name: '신논현', dist: 920, time: 49, side: 'L', env: 'tunnel' },
+      ],
+    },
+    {
+      id: 'metro_line9_local',
+      cat: 'capital',
+      badge: '수도권 9호선',
+      lineName: '여의도~신논현 완행',
+      color: '#A69878',
+      sig: 'ATC',
+      maxKmh: 85,
+      accelScale: 0.9,
+      brakeScale: 1.05,
+      env: 'tunnel',
+      paxRange: [110, 250],
+      stations: [
+        { name: '국회의사당', dist: 0, time: 0, side: 'R' },
+        { name: '여의도', dist: 540, time: 41, side: 'L', env: 'tunnel' },
+        { name: '샛강', dist: 520, time: 40, side: 'R', env: 'tunnel' },
+        { name: '노량진', dist: 560, time: 42, side: 'R', env: 'tunnel' },
+        { name: '흑석', dist: 640, time: 44, side: 'L', env: 'tunnel' },
+        { name: '신반포', dist: 620, time: 43, side: 'R', env: 'tunnel' },
+      ],
+    },
+    {
+      id: 'suinbundang',
+      cat: 'capital',
+      badge: '수인분당선',
+      lineName: '왕십리~수원',
+      color: '#F5A200',
+      sig: 'ATS/ATP',
+      maxKmh: 100,
+      accelScale: 0.95,
+      brakeScale: 1.1,
+      env: 'mixed',
+      paxRange: [130, 290],
+      stations: [
+        { name: '왕십리', dist: 0, time: 0, side: 'R' },
+        { name: '서울숲', dist: 600, time: 42, side: 'L', env: 'tunnel' },
+        { name: '선릉', dist: 720, time: 46, side: 'R', env: 'tunnel' },
+        { name: '정자', dist: 960, time: 52, side: 'R', env: 'mixed' },
+        { name: '수원', dist: 880, time: 49, side: 'L', env: 'tunnel' },
+      ],
+    },
+    {
+      id: 'arex',
+      cat: 'capital',
+      badge: '공항철도',
+      lineName: '서울역~인천공항1',
+      color: '#0090D2',
+      sig: 'ATP',
+      maxKmh: 110,
+      accelScale: 1.05,
+      brakeScale: 1.18,
+      env: 'mixed',
+      paxRange: [140, 310],
+      stations: [
+        { name: '서울역', dist: 0, time: 0, side: 'R' },
+        { name: '홍대입구', dist: 720, time: 44, side: 'L', env: 'tunnel' },
+        { name: '김포공항', dist: 880, time: 48, side: 'R', env: 'mixed' },
+        { name: '계양', dist: 780, time: 45, side: 'R', env: 'surface' },
+        { name: '인천공항1터미널', dist: 1020, time: 52, side: 'L', env: 'mixed' },
+      ],
+    },
+    {
+      id: 'gyeongui_jungang',
+      cat: 'capital',
+      badge: '경의중앙선',
+      lineName: '용산~팔당',
+      color: '#77C4A3',
+      sig: 'ATS/ATP',
+      maxKmh: 110,
+      accelScale: 0.92,
+      brakeScale: 1.08,
+      env: 'surface',
+      paxRange: [115, 260],
+      stations: [
+        { name: '용산', dist: 0, time: 0, side: 'R' },
+        { name: '왕십리', dist: 760, time: 46, side: 'L', env: 'surface' },
+        { name: '청량리', dist: 620, time: 42, side: 'R', env: 'surface' },
+        { name: '구리', dist: 820, time: 47, side: 'R', env: 'surface' },
+        { name: '팔당', dist: 900, time: 50, side: 'L', env: 'surface' },
+      ],
+    },
+    {
+      id: 'gtx_a',
+      cat: 'capital',
+      badge: 'GTX-A',
+      lineName: '수서~동탄',
+      color: '#9A6292',
+      sig: 'ATO/ATP',
+      maxKmh: 180,
+      accelScale: 1.45,
+      brakeScale: 1.65,
+      env: 'tunnel',
+      paxRange: [220, 460],
+      stations: [
+        { name: '수서', dist: 0, time: 0, side: 'R' },
+        { name: '성남', dist: 1150, time: 44, side: 'L', env: 'tunnel' },
+        { name: '구성', dist: 1050, time: 42, side: 'R', env: 'tunnel' },
+        { name: '동탄', dist: 1200, time: 46, side: 'R', env: 'tunnel' },
+      ],
+    },
+    {
+      id: 'shinbundang',
+      cat: 'capital',
+      badge: '신분당선',
+      lineName: '신사~광교',
+      color: '#D4003B',
+      sig: 'ATO/ATC',
+      maxKmh: 110,
+      accelScale: 1.1,
+      brakeScale: 1.25,
+      env: 'tunnel',
+      paxRange: [150, 330],
+      stations: [
+        { name: '신사', dist: 0, time: 0, side: 'R' },
+        { name: '강남', dist: 680, time: 42, side: 'L', env: 'tunnel' },
+        { name: '양재', dist: 660, time: 42, side: 'L', env: 'tunnel' },
+        { name: '판교', dist: 960, time: 48, side: 'R', env: 'tunnel' },
+        { name: '정자', dist: 740, time: 43, side: 'R', env: 'tunnel' },
+        { name: '광교', dist: 900, time: 47, side: 'L', env: 'tunnel' },
+      ],
+    },
+    // 부산 도시철도
+    {
+      id: 'busan_line1',
+      cat: 'busan',
+      badge: '부산 1호선',
+      lineName: '남포~서면~동래',
+      color: '#F06A00',
+      sig: 'ATC',
+      maxKmh: 80,
+      accelScale: 0.85,
+      brakeScale: 1.0,
+      env: 'tunnel',
+      paxRange: [100, 240],
+      stations: [
+        { name: '남포', dist: 0, time: 0, side: 'R' },
+        { name: '부산역', dist: 640, time: 44, side: 'R', env: 'tunnel' },
+        { name: '서면', dist: 760, time: 48, side: 'L', env: 'tunnel' },
+        { name: '연산', dist: 680, time: 45, side: 'R', env: 'tunnel' },
+        { name: '동래', dist: 620, time: 43, side: 'L', env: 'mixed' },
+      ],
+    },
+    {
+      id: 'busan_line2',
+      cat: 'busan',
+      badge: '부산 2호선',
+      lineName: '해운대~서면',
+      color: '#81BF48',
+      sig: 'ATC',
+      maxKmh: 85,
+      accelScale: 0.86,
+      brakeScale: 1.02,
+      env: 'tunnel',
+      paxRange: [110, 250],
+      stations: [
+        { name: '해운대', dist: 0, time: 0, side: 'R' },
+        { name: '센텀시티', dist: 700, time: 45, side: 'L', env: 'tunnel' },
+        { name: '광안', dist: 660, time: 44, side: 'R', env: 'tunnel' },
+        { name: '경성대·부경대', dist: 740, time: 47, side: 'R', env: 'tunnel' },
+        { name: '서면', dist: 780, time: 49, side: 'L', env: 'tunnel' },
+      ],
+    },
+    {
+      id: 'busan_line3',
+      cat: 'busan',
+      badge: '부산 3호선',
+      lineName: '수영~구포',
+      color: '#BB8C00',
+      sig: 'ATO/ATC',
+      maxKmh: 80,
+      accelScale: 0.84,
+      brakeScale: 1.0,
+      env: 'mixed',
+      paxRange: [80, 190],
+      stations: [
+        { name: '수영', dist: 0, time: 0, side: 'R' },
+        { name: '연산', dist: 680, time: 45, side: 'L', env: 'tunnel' },
+        { name: '미남', dist: 620, time: 43, side: 'R', env: 'tunnel' },
+        { name: '덕천', dist: 760, time: 48, side: 'R', env: 'mixed' },
+        { name: '구포', dist: 600, time: 42, side: 'L', env: 'surface' },
+      ],
+    },
+    // 대구 도시철도
+    {
+      id: 'daegu_line1',
+      cat: 'daegu',
+      badge: '대구 1호선',
+      lineName: '반월당~동대구역',
+      color: '#D93F5C',
+      sig: 'ATC',
+      maxKmh: 80,
+      accelScale: 0.85,
+      brakeScale: 1.0,
+      env: 'tunnel',
+      paxRange: [95, 220],
+      stations: [
+        { name: '중앙로', dist: 0, time: 0, side: 'R' },
+        { name: '반월당', dist: 560, time: 41, side: 'L', env: 'tunnel' },
+        { name: '동대구역', dist: 780, time: 48, side: 'R', env: 'tunnel' },
+        { name: '신천', dist: 620, time: 43, side: 'R', env: 'tunnel' },
+        { name: '아양교', dist: 660, time: 44, side: 'L', env: 'tunnel' },
+      ],
+    },
+    {
+      id: 'daegu_line2',
+      cat: 'daegu',
+      badge: '대구 2호선',
+      lineName: '반월당~수성구청',
+      color: '#00AA80',
+      sig: 'ATC',
+      maxKmh: 80,
+      accelScale: 0.85,
+      brakeScale: 1.0,
+      env: 'tunnel',
+      paxRange: [90, 210],
+      stations: [
+        { name: '두류', dist: 0, time: 0, side: 'R' },
+        { name: '반월당', dist: 680, time: 45, side: 'L', env: 'tunnel' },
+        { name: '경대병원', dist: 580, time: 42, side: 'R', env: 'tunnel' },
+        { name: '범어', dist: 640, time: 44, side: 'R', env: 'tunnel' },
+        { name: '수성구청', dist: 600, time: 42, side: 'L', env: 'tunnel' },
+      ],
+    },
+    {
+      id: 'daegu_line3',
+      cat: 'daegu',
+      badge: '대구 3호선',
+      lineName: '모노레일',
+      color: '#FFB100',
+      sig: 'ATO',
+      maxKmh: 75,
+      accelScale: 0.88,
+      brakeScale: 1.05,
+      env: 'surface',
+      paxRange: [70, 170],
+      stations: [
+        { name: '서문시장', dist: 0, time: 0, side: 'R' },
+        { name: '청라언덕', dist: 580, time: 42, side: 'L', env: 'surface' },
+        { name: '명덕', dist: 560, time: 41, side: 'R', env: 'surface' },
+        { name: '수성시장', dist: 660, time: 45, side: 'R', env: 'surface' },
+        { name: '수성못', dist: 680, time: 46, side: 'L', env: 'surface' },
+      ],
+    },
+    // 대전 도시철도
+    {
+      id: 'daejeon_line1',
+      cat: 'daejeon_gwangju',
+      badge: '대전 1호선',
+      lineName: '대전역~유성온천',
+      color: '#007448',
+      sig: 'ATC',
+      maxKmh: 80,
+      accelScale: 0.85,
+      brakeScale: 1.0,
+      env: 'tunnel',
+      paxRange: [80, 185],
+      stations: [
+        { name: '대전역', dist: 0, time: 0, side: 'R' },
+        { name: '중앙로', dist: 580, time: 42, side: 'L', env: 'tunnel' },
+        { name: '서대전네거리', dist: 620, time: 43, side: 'R', env: 'tunnel' },
+        { name: '시청', dist: 720, time: 46, side: 'R', env: 'tunnel' },
+        { name: '유성온천', dist: 780, time: 48, side: 'L', env: 'tunnel' },
+      ],
+    },
+    // 광주 도시철도
+    {
+      id: 'gwangju_line1',
+      cat: 'daejeon_gwangju',
+      badge: '광주 1호선',
+      lineName: '금남로~광주송정역',
+      color: '#009088',
+      sig: 'ATC',
+      maxKmh: 80,
+      accelScale: 0.85,
+      brakeScale: 1.0,
+      env: 'tunnel',
+      paxRange: [75, 175],
+      stations: [
+        { name: '금남로4가', dist: 0, time: 0, side: 'R' },
+        { name: '문화전당', dist: 540, time: 41, side: 'L', env: 'tunnel' },
+        { name: '농성', dist: 680, time: 45, side: 'R', env: 'tunnel' },
+        { name: '상무', dist: 700, time: 46, side: 'R', env: 'tunnel' },
+        { name: '광주송정역', dist: 820, time: 50, side: 'L', env: 'tunnel' },
+      ],
+    },
+  ];
+
+  let selectedCat = 'all';
+  let selectedRouteId = 'ktx';
+  let route = ROUTES[0];
+  let running = false;
+  let segmentIdx = 1;
+  let pos = 0;
+  let speed = 0; // m/s
+  let notch = 0; // -5 EB, -4..-1 B, 0 N, 1..4 P
+  let score = 0;
+  let segTime = 0;
+  let passengers = 412;
+  let doorsOpen = false;
+  let doorAnim = 0;
+  let boarding = false;
+  let boardingTimer = 0;
+  const boardingDuration = 2.4;
+  let stationScored = false;
+  let ebCount = 0;
+  let stopLogs = [];
+  let hornFlash = 0;
+  let lastTs = 0;
+  let totalDist = 0;
+  let soundOn = true;
+  let audioCtx = null;
+  let warnCooldown = 0;
+  let toastTimer = null;
+
+  // DOM
+  const canvas = document.getElementById('view');
+  const ctx = canvas.getContext('2d');
+  const trainLabel = document.getElementById('trainLabel');
+  const nextLabel = document.getElementById('nextLabel');
+  const nextName = document.getElementById('nextName');
+  const scoreVal = document.getElementById('scoreVal');
+  const sigSys = document.getElementById('sigSys');
+  const limitChip = document.getElementById('limitChip');
+  const limitVal = document.getElementById('limitVal');
+  const paxVal = document.getElementById('paxVal');
+  const envTag = document.getElementById('envTag');
+  const speedVal = document.getElementById('speedVal');
+  const distVal = document.getElementById('distVal');
+  const timeVal = document.getElementById('timeVal');
+  const stateTag = document.getElementById('stateTag');
+  const doorSideTag = document.getElementById('doorSideTag');
+  const notchDisplay = document.getElementById('notchDisplay');
+  const routeStrip = document.getElementById('routeStrip');
+  const toast = document.getElementById('toast');
+  const toastBig = document.getElementById('toastBig');
+  const toastSub = document.getElementById('toastSub');
+  const doorProgress = document.getElementById('doorProgress');
+  const doorTxt = document.getElementById('doorTxt');
+  const doorFill = document.getElementById('doorFill');
+  const btnEB = document.getElementById('btnEB');
+  const btnDoor = document.getElementById('btnDoor');
+  const doorSub = document.getElementById('doorSub');
+  const soundBtn = document.getElementById('soundBtn');
+  const startOverlay = document.getElementById('startOverlay');
+  const resultOverlay = document.getElementById('resultOverlay');
+  const routeCardsEl = document.getElementById('routeCards');
+
+  // Audio (safe for iOS where AudioContext may not exist)
+  function ensureAudio() {
+    if (!soundOn) return null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function playTone(freq, dur, type = 'sine', vol = 0.08, delay = 0) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime + delay;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+  function playHorn() {
+    if (route.cat === 'hsr') {
+      playTone(370, 0.55, 'sawtooth', 0.05, 0);
+      playTone(466, 0.55, 'sawtooth', 0.045, 0);
+    } else if (route.id === 'mugunghwa' || route.id === 'honam_conventional') {
+      playTone(261, 0.65, 'sawtooth', 0.05, 0);
+      playTone(329, 0.65, 'sawtooth', 0.045, 0);
+    } else {
+      playTone(311, 0.5, 'sawtooth', 0.045, 0);
+      playTone(392, 0.5, 'sawtooth', 0.04, 0);
+    }
+    hornFlash = 1.0;
+  }
+  function playDoorChime(opening) {
+    if (opening) {
+      playTone(659, 0.14, 'triangle', 0.08, 0);
+      playTone(784, 0.14, 'triangle', 0.08, 0.14);
+      playTone(988, 0.24, 'triangle', 0.08, 0.28);
+    } else {
+      playTone(587, 0.14, 'triangle', 0.08, 0);
+      playTone(440, 0.22, 'triangle', 0.08, 0.14);
+    }
+  }
+  function playGradeChime(grade) {
+    if (grade === 'PERFECT') {
+      playTone(523, 0.12, 'triangle', 0.09, 0);
+      playTone(659, 0.12, 'triangle', 0.09, 0.11);
+      playTone(784, 0.12, 'triangle', 0.09, 0.22);
+      playTone(1047, 0.3, 'triangle', 0.09, 0.33);
+    } else if (grade === 'GREAT' || grade === 'GOOD') {
+      playTone(523, 0.14, 'triangle', 0.08, 0);
+      playTone(659, 0.22, 'triangle', 0.08, 0.13);
+    } else {
+      playTone(220, 0.22, 'sawtooth', 0.05, 0);
+      playTone(185, 0.28, 'sawtooth', 0.05, 0.18);
+    }
+  }
+
+  function showToast(big, sub, color) {
+    toastBig.textContent = big;
+    toastSub.textContent = sub;
+    toast.style.borderColor = color || route.color;
+    toast.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2100);
+  }
+
+  // Storage (one key per route, never write at load)
+  function getBest(id) {
+    try {
+      const v = localStorage.getItem('rail_best_' + id);
+      return v ? parseInt(v, 10) : 0;
+    } catch (e) { return 0; }
+  }
+  function saveBest(id, val) {
+    try {
+      if (val > getBest(id)) {
+        localStorage.setItem('rail_best_' + id, String(val));
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function renderRouteCards() {
+    routeCardsEl.innerHTML = '';
+    const filtered = selectedCat === 'all' ? ROUTES : ROUTES.filter(r => r.cat === selectedCat);
+    filtered.forEach(r => {
+      const best = getBest(r.id);
+      const stopsStr = r.stations.map(s => s.name).join(' → ');
+      const btn = document.createElement('button');
+      btn.className = 'route-card' + (r.id === selectedRouteId ? ' selected' : '');
+      btn.style.setProperty('--card-color', r.color);
+      btn.innerHTML = `
+        <div class="rc-top">
+          <span class="rc-badge">${r.badge}</span>
+          <span class="rc-max">최고 ${r.maxKmh} km/h</span>
+        </div>
+        <div class="rc-line">${r.lineName}</div>
+        <div class="rc-stops">${stopsStr}</div>
+        <div class="rc-best">${best > 0 ? '최고 기록 ' + best.toLocaleString() + '점' : '첫 운행 도전'}</div>
+      `;
+      btn.addEventListener('click', () => {
+        selectedRouteId = r.id;
+        route = r;
+        document.documentElement.style.setProperty('--line-color', r.color);
+        renderRouteCards();
+      });
+      routeCardsEl.appendChild(btn);
+    });
+  }
+
+  function renderRouteStrip() {
+    routeStrip.innerHTML = '';
+    route.stations.forEach((st, i) => {
+      const node = document.createElement('div');
+      let cls = 'stop-node';
+      if (i < segmentIdx) cls += ' passed';
+      else if (i === segmentIdx) cls += ' current';
+      node.className = cls;
+      node.innerHTML = `<div class="stop-circle"></div><div class="stop-name">${st.name}</div>`;
+      routeStrip.appendChild(node);
+    });
+  }
+
+  function setNotch(n) {
+    if (doorsOpen && n > 0) {
+      showToast('출입문 열림', '먼저 출입문을 닫으세요', '#f59e0b');
+      return;
+    }
+    n = Math.max(-5, Math.min(4, n));
+    if (n === -5 && notch !== -5 && speed > 1) {
+      ebCount++;
+      playTone(180, 0.22, 'square', 0.06, 0);
+    }
+    notch = n;
+    updateNotchUI();
+  }
+
+  function updateNotchUI() {
+    notchDisplay.textContent = notch === -5 ? 'EB' : notch < 0 ? 'B' + (-notch) : notch === 0 ? 'N' : 'P' + notch;
+    document.querySelectorAll('.notch-btn').forEach(btn => {
+      btn.classList.toggle('active', parseInt(btn.dataset.n, 10) === notch);
+    });
+    btnEB.classList.toggle('active', notch === -5);
+  }
+
+  function getSpeedLimit(rem) {
+    const max = route.maxKmh;
+    if (rem <= 35) return 30;
+    if (rem <= 140) return Math.min(max, 65);
+    if (rem <= 340) return Math.min(max, max >= 250 ? 150 : 95);
+    if (rem <= 600) return Math.min(max, max >= 250 ? 220 : max);
+    return max;
+  }
+
+  function currentEnvIsTunnel() {
+    const st = route.stations[segmentIdx];
+    const mode = st.env || route.env;
+    if (mode === 'tunnel') return true;
+    if (mode === 'surface') return false;
+    // mixed: tunnel in middle of segment
+    const frac = pos / Math.max(1, st.dist);
+    return frac > 0.28 && frac < 0.62;
+  }
+
+  function startGame() {
+    ensureAudio();
+    route = ROUTES.find(r => r.id === selectedRouteId) || ROUTES[0];
+    document.documentElement.style.setProperty('--line-color', route.color);
+    trainLabel.textContent = route.badge;
+    sigSys.textContent = route.sig + ' 제한';
+
+    running = true;
+    segmentIdx = 1;
+    pos = 0;
+    speed = 0;
+    notch = 0;
+    score = 0;
+    segTime = 0;
+    const [pMin, pMax] = route.paxRange;
+    passengers = pMin + Math.floor(Math.random() * (pMax - pMin));
+    doorsOpen = false;
+    doorAnim = 0;
+    boarding = false;
+    boardingTimer = 0;
+    stationScored = false;
+    ebCount = 0;
+    stopLogs = [];
+    totalDist = 0;
+
+    updateNotchUI();
+    renderRouteStrip();
+    updateHUD();
+    startOverlay.classList.add('hidden');
+    resultOverlay.classList.add('hidden');
+    doorProgress.classList.remove('show');
+    showToast(route.stations[0].name + ' 출발', `${route.badge} · ${route.stations[1].name}역으로`, route.color);
+  }
+
+  function evaluateStop(errMeters) {
+    const absErr = Math.abs(errMeters);
+    let grade = 'MISS', pts = 100, color = '#ef4444';
+    if (absErr <= 0.8) { grade = 'PERFECT'; pts = 1000; color = '#22c55e'; }
+    else if (absErr <= 2.2) { grade = 'GREAT'; pts = 700; color = '#38bdf8'; }
+    else if (absErr <= 4.5) { grade = 'GOOD'; pts = 400; color = '#f59e0b'; }
+
+    const diff = segTime - route.stations[segmentIdx].time;
+    let timeBonus = 0;
+    if (Math.abs(diff) <= 6) timeBonus = 250;
+    else if (diff > 6 && diff <= 14) timeBonus = 100;
+
+    const totalAdd = pts + timeBonus;
+    score += totalAdd;
+    const sign = errMeters >= 0 ? '+' : '';
+    stopLogs.push({
+      name: route.stations[segmentIdx].name,
+      err: sign + errMeters.toFixed(1) + 'm',
+      grade,
+      pts: totalAdd,
+    });
+    playGradeChime(grade);
+    showToast(grade, `오차 ${sign}${errMeters.toFixed(1)}m · +${totalAdd.toLocaleString()}점${timeBonus ? ' (정시 +' + timeBonus + ')' : ''}`, color);
+  }
+
+  function handleDoorToggle() {
+    ensureAudio();
+    if (!running) return;
+    if (speed > 0.35) {
+      showToast('운행 중 불가', '완전히 정차한 뒤 여세요', '#f59e0b');
+      return;
+    }
+    const rem = route.stations[segmentIdx].dist - pos;
+    if (Math.abs(rem) > 30 && !doorsOpen) {
+      showToast('승강장 밖', '정차 표지 근처까지 이동하세요', '#f59e0b');
+      return;
+    }
+
+    if (!doorsOpen) {
+      doorsOpen = true;
+      playDoorChime(true);
+      if (!stationScored) {
+        stationScored = true;
+        evaluateStop(-rem);
+      }
+      boarding = true;
+      boardingTimer = 0;
+      const off = 12 + Math.floor(Math.random() * 48);
+      const on = 15 + Math.floor(Math.random() * 52);
+      passengers = Math.max(30, Math.min(820, passengers - off + on));
+      doorTxt.textContent = `${route.stations[segmentIdx].name}역 승하차 중 (하차 ${off} · 승차 ${on})`;
+      doorProgress.classList.add('show');
+      setNotch(Math.min(0, notch));
+    } else {
+      if (boarding && boardingTimer < boardingDuration) {
+        showToast('승하차 중', '잠시만 기다려 주세요', '#38bdf8');
+        return;
+      }
+      doorsOpen = false;
+      boarding = false;
+      doorProgress.classList.remove('show');
+      playDoorChime(false);
+
+      if (segmentIdx >= route.stations.length - 1) {
+        finishGame();
+      } else {
+        segmentIdx++;
+        pos = 0;
+        segTime = 0;
+        stationScored = false;
+        renderRouteStrip();
+        showToast(route.stations[segmentIdx].name + '행 출발', '출입문 닫힘! 가속하세요', route.color);
+      }
+    }
+  }
+
+  function finishGame() {
+    running = false;
+    const ebPenalty = Math.max(0, ebCount - 1) * 150;
+    score = Math.max(0, score - ebPenalty);
+    const maxScore = (route.stations.length - 1) * 1250;
+    const ratio = score / maxScore;
+    const grade = ratio >= 0.85 ? 'S' : ratio >= 0.68 ? 'A' : ratio >= 0.5 ? 'B' : 'C';
+    const isBest = saveBest(route.id, score);
+
+    document.getElementById('resTitle').textContent = '종착역 도착!';
+    document.getElementById('resSub').textContent = `${route.badge} · ${route.lineName}${ebPenalty ? ' · EB 감점 -' + ebPenalty : ''}`;
+    document.getElementById('resGrade').textContent = grade;
+    document.getElementById('resScore').textContent = score.toLocaleString();
+    document.getElementById('resBestTag').textContent = isBest ? 'NEW BEST 기록 갱신!' : '최고 기록 ' + getBest(route.id).toLocaleString() + '점';
+
+    const listEl = document.getElementById('stopResults');
+    listEl.innerHTML = '';
+    stopLogs.forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'sr-row';
+      row.innerHTML = `<span class="st">${s.name}</span><span class="err">오차 ${s.err} · +${s.pts}</span><span class="gr ${s.grade}">${s.grade}</span>`;
+      listEl.appendChild(row);
+    });
+    resultOverlay.classList.remove('hidden');
+  }
+
+  function updateHUD() {
+    const st = route.stations[segmentIdx];
+    const rem = Math.max(-99, st.dist - pos);
+    const kmh = speed * 3.6;
+    const limit = getSpeedLimit(rem);
+
+    nextName.textContent = st.name;
+    nextLabel.textContent = `${route.lineName} · ${st.side === 'R' ? '오른쪽 문' : '왼쪽 문'}`;
+    doorSideTag.textContent = st.side === 'R' ? '우측문' : '좌측문';
+    scoreVal.textContent = score.toLocaleString();
+    paxVal.textContent = passengers + '명';
+    speedVal.textContent = Math.round(kmh);
+    limitVal.textContent = limit + ' km/h';
+
+    const over = kmh > limit + 5;
+    limitChip.classList.toggle('overspeed', over);
+    speedVal.classList.toggle('warn', kmh > limit - 6 && !over);
+    speedVal.classList.toggle('danger', over);
+
+    distVal.textContent = rem >= 0 ? Math.round(rem) : '+' + Math.abs(Math.round(rem));
+    const timeLeft = Math.ceil(st.time - segTime);
+    timeVal.textContent = Math.abs(timeLeft);
+    timeVal.classList.toggle('late', timeLeft < 0);
+
+    const isTun = currentEnvIsTunnel();
+    envTag.textContent = isTun ? '터널 구간' : route.cat === 'hsr' ? '고속선 지상' : '지상 구간';
+
+    if (doorsOpen) {
+      stateTag.textContent = '문열림';
+      btnDoor.classList.add('open');
+      btnDoor.classList.remove('ready');
+      doorSub.textContent = boarding && boardingTimer < boardingDuration ? '대기' : '닫기';
+    } else {
+      btnDoor.classList.remove('open');
+      const canOpen = speed <= 0.35 && Math.abs(rem) <= 30;
+      btnDoor.classList.toggle('ready', canOpen);
+      doorSub.textContent = canOpen ? '열기!' : '닫힘';
+      stateTag.textContent = speed < 0.2 ? '정차' : notch > 0 ? '가속' : notch < 0 ? '제동' : '타행';
+    }
+  }
+
+  function step(dt) {
+    if (hornFlash > 0) hornFlash = Math.max(0, hornFlash - dt * 2.4);
+    doorAnim += ((doorsOpen ? 1 : 0) - doorAnim) * Math.min(1, dt * 6);
+    if (!running) return;
+
+    if (doorsOpen) {
+      if (boarding) {
+        boardingTimer += dt;
+        doorFill.style.width = Math.min(100, (boardingTimer / boardingDuration) * 100) + '%';
+        if (boardingTimer >= boardingDuration) {
+          doorTxt.textContent = '승하차 완료! 출입문을 닫고 출발하세요';
+        }
+      }
+      speed = 0;
+      return;
+    }
+
+    const st = route.stations[segmentIdx];
+    const maxSpeedMs = (route.maxKmh + 8) / 3.6;
+
+    let accel = 0;
+    if (notch > 0) accel = notch * 0.42 * route.accelScale;
+    else if (notch === 0) accel = speed > 0 ? -0.07 : 0;
+    else if (notch === -5) accel = -2.65 * route.brakeScale;
+    else accel = notch * 0.52 * route.brakeScale;
+
+    speed += accel * dt;
+    if (speed < 0) speed = 0;
+    if (speed > maxSpeedMs) speed = maxSpeedMs;
+
+    const dp = speed * dt;
+    pos += dp;
+    totalDist += dp;
+    segTime += dt;
+
+    const limit = getSpeedLimit(st.dist - pos);
+    if (speed * 3.6 > limit + 5) {
+      warnCooldown -= dt;
+      if (warnCooldown <= 0) {
+        playTone(980, 0.1, 'square', 0.035, 0);
+        warnCooldown = 0.65;
+      }
+    } else warnCooldown = 0;
+
+    if (pos > st.dist + 28) {
+      speed = 0;
+      pos = st.dist + 28;
+      notch = -5;
+      updateNotchUI();
+      if (!stationScored) {
+        stationScored = true;
+        evaluateStop(28.0);
+      }
+      showToast('비상정차 (과주)', '출입문을 열어 승하차를 진행하세요', '#ef4444');
+    }
+
+    updateHUD();
+  }
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function draw() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (w < 10 || h < 10) return;
+
+    const st = route.stations[segmentIdx];
+    const rem = st.dist - pos;
+    const isTunnel = currentEnvIsTunnel();
+    const inStation = rem < 260 && rem > -50;
+    const stationFactor = inStation ? Math.max(0, Math.min(1, 1 - (rem - 70) / 190)) : 0;
+
+    const swayX = Math.sin(totalDist * 0.16) * Math.min(2.6, speed * 0.06);
+    const swayY = Math.cos(totalDist * 0.34) * Math.min(2.0, speed * 0.04);
+    const vpX = w * 0.5 + swayX;
+    const vpY = h * 0.48 + swayY;
+
+    if (isTunnel) {
+      // Tunnel view
+      const bg = ctx.createRadialGradient(vpX, vpY, 10, vpX, vpY, Math.max(w, h) * 0.72);
+      bg.addColorStop(0, stationFactor > 0.2 ? '#364152' : '#141b26');
+      bg.addColorStop(0.55, '#0b0e14');
+      bg.addColorStop(1, '#05070a');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      const rings = 14, spacing = 18;
+      const offset = (totalDist % spacing) / spacing;
+      for (let i = rings; i >= 0; i--) {
+        const z = (i + (1 - offset)) / rings;
+        const p = Math.pow(z, 2.2);
+        const halfW = w * 0.06 + w * 0.68 * p;
+        const halfH = h * 0.05 + h * 0.56 * p;
+        ctx.strokeStyle = `rgba(100,120,150,${0.08 + 0.24 * p * (1 - stationFactor * 0.5)})`;
+        ctx.lineWidth = 1 + p * 3;
+        ctx.strokeRect(vpX - halfW, vpY - halfH, halfW * 2, halfH * 2);
+
+        const lw = 8 + 40 * p, lh = 2 + 4 * p;
+        ctx.fillStyle = inStation ? `rgba(240,249,255,${0.25 + 0.65 * p})` : `rgba(255,222,150,${0.2 + 0.6 * p})`;
+        ctx.fillRect(vpX - lw * 0.5, vpY - halfH + 3 * p, lw, lh);
+
+        const ry = vpY + halfH * 0.92;
+        const th = halfW * 0.28;
+        ctx.strokeStyle = `rgba(148,163,184,${0.15 + 0.45 * p})`;
+        ctx.lineWidth = 1 + 4 * p;
+        ctx.beginPath();
+        ctx.moveTo(vpX - th * 1.15, ry);
+        ctx.lineTo(vpX + th * 1.15, ry);
+        ctx.stroke();
+      }
+    } else {
+      // Outdoor Korean railway view (sky, mountains, gravel ballast, catenary poles)
+      const sky = ctx.createLinearGradient(0, 0, 0, vpY + 8);
+      sky.addColorStop(0, '#1e40af');
+      sky.addColorStop(0.55, '#60a5fa');
+      sky.addColorStop(1, '#dbeafe');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, vpY + 6);
+
+      // Soft distant Korean mountains
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.moveTo(0, vpY + 4);
+      ctx.lineTo(w * 0.14, vpY - h * 0.12);
+      ctx.lineTo(w * 0.30, vpY - h * 0.04);
+      ctx.lineTo(w * 0.46, vpY - h * 0.14);
+      ctx.lineTo(w * 0.62, vpY - h * 0.05);
+      ctx.lineTo(w * 0.80, vpY - h * 0.16);
+      ctx.lineTo(w, vpY - h * 0.06);
+      ctx.lineTo(w, vpY + 6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ground grass / fields
+      const gGrad = ctx.createLinearGradient(0, vpY, 0, h);
+      gGrad.addColorStop(0, '#4d7c0f');
+      gGrad.addColorStop(0.45, '#3f6212');
+      gGrad.addColorStop(1, '#263238');
+      ctx.fillStyle = gGrad;
+      ctx.fillRect(0, vpY, w, h - vpY);
+
+      // Gravel track bed triangle
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.moveTo(vpX - w * 0.045, vpY);
+      ctx.lineTo(vpX + w * 0.045, vpY);
+      ctx.lineTo(vpX + w * 0.46, h);
+      ctx.lineTo(vpX - w * 0.46, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Scrolling sleepers & catenary poles
+      const spacing = 22;
+      const offset = (totalDist % spacing) / spacing;
+      for (let i = 12; i >= 0; i--) {
+        const z = (i + (1 - offset)) / 12;
+        const p = Math.pow(z, 2.2);
+        const ry = vpY + (h - vpY) * p;
+        const halfBed = w * (0.03 + 0.24 * p);
+        ctx.strokeStyle = `rgba(30, 41, 59, ${0.25 + 0.65 * p})`;
+        ctx.lineWidth = 1 + 4 * p;
+        ctx.beginPath();
+        ctx.moveTo(vpX - halfBed, ry);
+        ctx.lineTo(vpX + halfBed, ry);
+        ctx.stroke();
+
+        // Overhead catenary portal poles every other step
+        if (i % 2 === 0) {
+          const pw = w * (0.07 + 0.56 * p);
+          const ph = h * (0.06 + 0.52 * p);
+          ctx.strokeStyle = `rgba(51, 65, 85, ${0.35 + 0.6 * p})`;
+          ctx.lineWidth = 1 + 3 * p;
+          ctx.beginPath();
+          ctx.moveTo(vpX - pw, ry);
+          ctx.lineTo(vpX - pw, vpY - ph);
+          ctx.lineTo(vpX + pw, vpY - ph);
+          ctx.lineTo(vpX + pw, ry);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Station platform (both tunnel & outdoor)
+    if (inStation) {
+      const side = st.side === 'R' ? 1 : -1;
+      const pDepth = Math.max(0.18, Math.min(1.15, (260 - rem) / 260));
+      const pFarX = vpX + side * w * 0.085;
+      const pNearX = vpX + side * w * 0.62 * Math.max(0.4, pDepth);
+      const pFarY = vpY + h * 0.03;
+      const pNearY = vpY + h * 0.46;
+
+      ctx.fillStyle = isTunnel ? '#334155' : '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(pFarX, pFarY);
+      ctx.lineTo(pNearX, pNearY);
+      ctx.lineTo(side === 1 ? w : 0, pNearY);
+      ctx.lineTo(side === 1 ? w : 0, vpY - h * 0.24);
+      ctx.lineTo(pFarX, vpY - h * 0.08);
+      ctx.closePath();
+      ctx.fill();
+
+      // Line color band
+      ctx.strokeStyle = route.color;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(pFarX + side * 6, vpY - h * 0.01);
+      ctx.lineTo(side === 1 ? w : 0, vpY - h * 0.08);
+      ctx.stroke();
+
+      // Yellow safety line
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(pFarX, pFarY);
+      ctx.lineTo(pNearX, pNearY);
+      ctx.stroke();
+
+      // Doors visual
+      if (route.cat === 'capital' || route.cat === 'busan' || route.cat === 'daegu' || route.cat === 'daejeon_gwangju' || isTunnel) {
+        const doorShift = doorAnim * 16;
+        ctx.fillStyle = 'rgba(186,230,253,0.22)';
+        ctx.strokeStyle = 'rgba(226,232,240,0.5)';
+        ctx.lineWidth = 1.5;
+        for (let d = 0; d < 4; d++) {
+          const t = (d + 0.25) / 4;
+          const dx = pFarX + (pNearX - pFarX) * t + side * (12 + doorShift * t);
+          const dyTop = (vpY - h * 0.08) + ((vpY - h * 0.26) - (vpY - h * 0.08)) * t;
+          const dyBot = pFarY + (pNearY - pFarY) * t;
+          const dw = 12 + 28 * t;
+          ctx.fillRect(side === 1 ? dx : dx - dw, dyTop, dw, dyBot - dyTop);
+          ctx.strokeRect(side === 1 ? dx : dx - dw, dyTop, dw, dyBot - dyTop);
+        }
+      }
+
+      // Station nameplate
+      if (stationFactor > 0.12) {
+        const sw = 96 + stationFactor * 54;
+        const sh = 26 + stationFactor * 14;
+        const sx = vpX + side * (w * 0.22) - sw * 0.5;
+        const sy = vpY - h * 0.28;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = route.color;
+        ctx.lineWidth = 3;
+        ctx.fillRect(sx, sy, sw, sh);
+        ctx.strokeRect(sx, sy, sw, sh);
+        ctx.fillStyle = '#fff';
+        ctx.font = `700 ${Math.round(13 + stationFactor * 8)}px "Do Hyeon", "Pretendard", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(st.name, sx + sw * 0.5, sy + sh * 0.52);
+      }
+
+      // Stop target marker
+      if (rem < 110 && rem > -30) {
+        const zStop = Math.max(0.08, Math.min(1.0, (110 - rem) / 110));
+        const mx = vpX + side * (w * 0.08 + w * 0.26 * Math.pow(zStop, 1.5));
+        const my = vpY + h * 0.05 + h * 0.22 * Math.pow(zStop, 1.5);
+        const ms = 14 + 28 * zStop;
+        ctx.fillStyle = Math.abs(rem) <= 3.0 ? '#22c55e' : '#ef4444';
+        ctx.fillRect(mx - ms * 0.5, my - ms * 0.5, ms, ms * 0.72);
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(mx - ms * 0.5, my - ms * 0.5, ms, ms * 0.72);
+        ctx.fillStyle = '#fff';
+        ctx.font = `700 ${Math.max(9, Math.round(ms * 0.36))}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('정차', mx, my - ms * 0.14);
+      }
+    }
+
+    // Steel rails
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(vpX - w * 0.022, vpY + h * 0.01);
+    ctx.lineTo(vpX - w * 0.21, h + 6);
+    ctx.moveTo(vpX + w * 0.022, vpY + h * 0.01);
+    ctx.lineTo(vpX + w * 0.21, h + 6);
+    ctx.stroke();
+
+    // Catenary wire
+    ctx.strokeStyle = isTunnel ? 'rgba(148,163,184,0.35)' : 'rgba(30,41,59,0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(vpX, 0);
+    ctx.lineTo(vpX, vpY - h * 0.02);
+    ctx.stroke();
+
+    // Headlight beam & horn flash
+    const beamAlpha = (isTunnel ? 0.11 : 0.04) + hornFlash * 0.18;
+    const beam = ctx.createRadialGradient(vpX, vpY + h * 0.1, 8, vpX, vpY + h * 0.18, w * 0.45);
+    beam.addColorStop(0, `rgba(255,252,220,${beamAlpha})`);
+    beam.addColorStop(1, 'rgba(255,252,220,0)');
+    ctx.fillStyle = beam;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle cab window frame & wiper
+    ctx.strokeStyle = 'rgba(15,23,42,0.82)';
+    ctx.lineWidth = 12;
+    ctx.strokeRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(15,23,42,0.6)';
+    ctx.save();
+    ctx.translate(w * 0.5, h - 16);
+    ctx.rotate(-0.5 + Math.sin(performance.now() * 0.001) * 0.02);
+    ctx.fillRect(-2, -56, 4, 56);
+    ctx.restore();
+  }
+
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    step(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  // Events
+  document.querySelectorAll('.cat-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      selectedCat = tab.dataset.cat;
+      document.querySelectorAll('.cat-tab').forEach(t => t.classList.toggle('active', t === tab));
+      renderRouteCards();
+    });
+  });
+
+  document.querySelectorAll('.notch-btn').forEach(btn => {
+    btn.addEventListener('click', () => { ensureAudio(); setNotch(parseInt(btn.dataset.n, 10)); });
+  });
+  document.getElementById('btnBrake').addEventListener('click', () => { ensureAudio(); setNotch(notch - 1); });
+  document.getElementById('btnPower').addEventListener('click', () => { ensureAudio(); setNotch(notch + 1); });
+  document.getElementById('btnCoast').addEventListener('click', () => { ensureAudio(); setNotch(0); });
+  btnEB.addEventListener('click', () => { ensureAudio(); setNotch(-5); });
+  btnDoor.addEventListener('click', handleDoorToggle);
+  document.getElementById('btnHorn').addEventListener('click', () => { ensureAudio(); playHorn(); });
+  soundBtn.addEventListener('click', () => { soundOn = !soundOn; soundBtn.textContent = soundOn ? '🔊' : '🔇'; });
+  document.getElementById('menuQuickBtn').addEventListener('click', () => {
+    running = false;
+    renderRouteCards();
+    startOverlay.classList.remove('hidden');
+  });
+
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('retryBtn').addEventListener('click', startGame);
+  document.getElementById('menuBtn').addEventListener('click', () => {
+    resultOverlay.classList.add('hidden');
+    renderRouteCards();
+    startOverlay.classList.remove('hidden');
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (!running) return;
+    if (['ArrowUp', 'w', 'W'].includes(e.key)) { e.preventDefault(); setNotch(notch + 1); }
+    else if (['ArrowDown', 's', 'S'].includes(e.key)) { e.preventDefault(); setNotch(notch - 1); }
+    else if (e.key === ' ') { e.preventDefault(); setNotch(-5); }
+    else if (['d', 'D'].includes(e.key)) { e.preventDefault(); handleDoorToggle(); }
+    else if (['h', 'H'].includes(e.key)) { e.preventDefault(); playHorn(); }
+  });
+
+  window.addEventListener('resize', resize);
+
+  renderRouteCards();
+  renderRouteStrip();
+  resize();
+  updateHUD();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
